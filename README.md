@@ -1,0 +1,233 @@
+# security-vision-alchemy
+
+Декларативный слой над SQLAlchemy Core для прямых запросов к PostgreSQL-базе Security Vision.
+
+Пакет позволяет:
+
+- описывать свойства сущностей Security Vision как типизированные Python-дескрипторы;
+- строить SQL-запросы в Python-коде через SQLAlchemy Core;
+- применять семантику фильтрации свойств (`EXISTS` / `NOT EXISTS`, отдельные подзапросы на условие, `Or`-группы и т.д.);
+- фильтровать по полям справочников (`Attack.branch.name == ...`);
+- получать raw ID, label или отдельные колонки справочников;
+- выполнять запросы через `AsyncEngine` SQLAlchemy с драйвером `asyncpg`.
+
+## Установка
+
+```bash
+pip install security-vision-alchemy
+# или для локальной разработки:
+uv sync --all-extras
+```
+
+Требования: Python >= 3.11, SQLAlchemy >= 2.0, asyncpg.
+
+## Описание модели
+
+```python
+from security_vision_alchemy import (
+    BoolProperty,
+    Entity,
+    Reference,
+    ReferenceProperty,
+    StringProperty,
+    SystemProperty,
+)
+
+ORGANIZATIONS = Reference(
+    schema="dbo",
+    table="Organizations",
+    columns={"name": "Name"},
+    label="name",
+)
+
+STATUS_REFERENCE = Reference(
+    schema="ref",
+    table="R_431",
+    columns={"phase": "C_2308"},
+    label="phase",
+)
+
+
+class Attack(Entity):
+    __type_id__ = 64
+
+    id = SystemProperty(1)
+    type_id = SystemProperty(2)
+    registration_time = SystemProperty(4)
+
+    title = StringProperty(3)
+    branch = ReferenceProperty(1632, reference=ORGANIZATIONS)
+    status = ReferenceProperty(1419, reference=STATUS_REFERENCE)
+
+    parent_attack = ReferenceProperty(1646)
+    rule_name = StringProperty(1291)
+    initiator_username = StringProperty(1329, many=True)
+    sla_violated = BoolProperty(1832)
+```
+
+Системные свойства всегда отображаются напрямую:
+
+- `1` -> `e."Id"`
+- `2` -> `e."TypeId"`
+- `4` -> `er."CreateDate"` (`RevisionOfCreationId`)
+
+`many=True` выбирает множество значений через `array_agg`. Для свойства можно указать `decoder` — функцию постобработки непустого значения при выполнении запроса.
+
+## Запросы
+
+```python
+from datetime import datetime
+from security_vision_alchemy import SecurityVisionDB
+
+query = (
+    Attack.select(
+        Attack.id,
+        Attack.title,
+        Attack.registration_time,
+        Attack.branch.as_label("branch_name"),
+        Attack.status.phase.label("status_phase"),
+    )
+    .where(Attack.registration_time >= datetime.fromisoformat("2026-01-01T00:00:00+03:00"))
+    .where(Attack.parent_attack.has_no_value())
+    .where(Attack.branch != 1)
+    .where(Attack.incident_data_source.not_in([79, 129]))
+    .where(Attack.rule_name.not_like("WEBCARTA"))
+    .order_by(Attack.registration_time.desc())
+    .limit(100)
+)
+
+print(query.to_sql())
+```
+
+### Операторы свойств
+
+| Python DSL | Операция |
+|---|---|
+| `Attack.rule_name == "X"` | `Equal` -> `EXISTS` |
+| `Attack.rule_name != "X"` | `NotEqual` -> `NOT EXISTS` с `Value = 'X'` |
+| `Attack.rule_name.in_([...])` | `In` -> `EXISTS` |
+| `Attack.rule_name.not_in([...])` | `NotIn` -> `NOT EXISTS` с `IN (...)` |
+| `Attack.rule_name.in_("X")` / `not_in("X")` | скалярное значение трактуется как список из одного элемента |
+| `Attack.rule_name.like("X")` | `Like` -> `Value LIKE '%X%'` внутри `EXISTS` |
+| `Attack.rule_name.not_like("X")` | `NotLike` -> `Value LIKE '%X%'` внутри `NOT EXISTS` |
+| `>` / `>=` / `<` / `<=` | сравнения |
+| `Attack.rule_name.has_value()` | `EXISTS (... Value IS NOT NULL)` |
+| `Attack.rule_name.has_no_value()` | `NOT EXISTS (... Value IS NOT NULL)` |
+| `Attack.rule_name.is_null()` / `is_not_null()` | по семантике фильтрации свойств |
+
+Условия можно объединять через `&`, `|`, `~`:
+
+```python
+condition = (Attack.branch != 1) | (Attack.rule_name.not_like("WEBCARTA"))
+query = Attack.select(Attack.id).where(condition)
+```
+
+### Справочники
+
+Если у `ReferenceProperty` задан `Reference`, доступны колонки справочника:
+
+```python
+Attack.select(Attack.id).where(Attack.branch.name == "SOC Example")
+Attack.select(Attack.id).where(Attack.status.phase != "Закрыт")
+```
+
+Для отрицательных операций используется `NOT EXISTS` с положительным условием внутри, как требует правило.
+
+Варианты выборки reference-свойства:
+
+```python
+Attack.select(
+    Attack.branch,                  # raw ID из EntityToReferenceRowLinkPropertyLinks
+    Attack.branch.as_label("branch_name"),  # label-колонка справочника
+    Attack.branch.name,             # конкретная колонка справочника
+)
+```
+
+Если нужно получить несколько полей справочника одним JSON-объектом:
+
+```python
+query = Attack.select(
+    Attack.id,
+    Attack.priority.as_json("priority"),
+)
+# В строке результата: row["priority"] == {"id": 1, "name": "Высокий"}
+
+# Можно ограничить набор колонок и выбрать другое имя поля:
+query = Attack.select(
+    Attack.priority.as_json("priority", columns=("name",)),
+)
+```
+
+### Сортировка, лимиты, count
+
+```python
+query = (
+    Attack.select(Attack.id)
+    .where(Attack.rule_name == "X")
+    .order_by(Attack.registration_time.desc(), "title")
+    .limit(10)
+    .offset(5)
+)
+
+count_statement = query.count_statement()
+```
+
+### Отладка SQL
+
+```python
+compiled = query.compile()
+print(compiled.sql)
+print(compiled.params)
+
+print(query.to_sql(literal_binds=True))
+```
+
+`query.statement` возвращает обычный SQLAlchemy Core `Select`.
+
+## Выполнение запросов
+
+```python
+async with SecurityVisionDB.from_dsn(
+    "postgresql+asyncpg://user:password@host:5432/database"
+) as db:
+    rows = await db.fetch_all(query)
+    first = await db.fetch_one(query)
+    total = await db.count(query)
+    value = await db.fetch_scalar(Attack.select(Attack.id).limit(1))
+```
+
+Можно передать готовый `AsyncEngine`:
+
+```python
+from sqlalchemy.ext.asyncio import create_async_engine
+
+engine = create_async_engine(dsn, pool_pre_ping=True)
+db = SecurityVisionDB(engine=engine)
+```
+
+`fetch_all` возвращает список словарей с ключами по label-ам выбранных свойств и применяет `decoder`-функции.
+
+## Тесты
+
+```bash
+uv run pytest -q
+uv run ruff check .
+```
+
+Интеграционный smoke-тест включается переменной окружения:
+
+```bash
+SV_TEST_DSN="postgresql+asyncpg://..." uv run pytest -q
+```
+
+## Пример
+
+Полный пример модели `Attack` и построения запроса:
+
+```bash
+uv run python examples/attack_model.py
+```
+
+## Лицензия
+
+Apache License 2.0. См. [LICENSE](LICENSE).
