@@ -35,7 +35,7 @@ from .query import CompiledSQL, Query, QueryContext
 from .references import Reference
 from .tables import ENTITIES, ENTITY_REVISIONS, METADATA, PROPERTY_TABLES, PropertyTableSpec
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",
