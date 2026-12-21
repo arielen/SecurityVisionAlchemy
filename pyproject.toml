@@ -48,7 +48,7 @@ dev = [
 Homepage = "https://github.com/arielen/SecurityVisionAlchemy"
 Repository = "https://github.com/arielen/SecurityVisionAlchemy"
 Issues = "https://github.com/arielen/SecurityVisionAlchemy/issues"
-Changelog = "https://github.com/arielen/SecurityVisionAlchemy/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/arielen/SecurityVisionAlchemy/blob/master/CHANGELOG.md"
 PyPI = "https://pypi.org/project/security-vision-alchemy/"
 
 [tool.setuptools.packages.find]
