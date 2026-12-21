@@ -33,10 +33,10 @@ from .properties import (
     TimeSpanProperty,
 )
 from .query import CompiledSQL, Query, QueryContext
-from .references import Reference
+from .references import Reference, ReferenceColumnSpec
 from .tables import ENTITIES, ENTITY_REVISIONS, METADATA, PROPERTY_TABLES, PropertyTableSpec
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "__version__",
@@ -74,6 +74,7 @@ __all__ = [
     "Reference",
     "ReferenceColumn",
     "ReferenceColumnCondition",
+    "ReferenceColumnSpec",
     "ReferenceJson",
     "ReferenceLabel",
     "ReferenceProperty",

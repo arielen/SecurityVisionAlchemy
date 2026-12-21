@@ -127,6 +127,41 @@ query = Attack.select(Attack.id).where(condition)
 
 ### Справочники
 
+Таблицы справочников описываются через `Reference`. Строковые значения в `columns` по умолчанию создают колонки `Text()`. Для числовых, boolean, дат и других типов используйте `ReferenceColumnSpec` или краткую форму `(sql_name, sql_type)`:
+
+```python
+from sqlalchemy import BigInteger, Boolean
+
+from security_vision_alchemy import Reference, ReferenceColumnSpec
+
+EMPLOYEE_GROUPS = Reference(
+    schema="dbo",
+    table="EmployeeGroups",
+    columns={
+        "name": "Name",  # Text()
+        "disabled": ReferenceColumnSpec("Disabled", Boolean),
+    },
+    label="name",
+)
+
+ROLE_MEMBERSHIPS = Reference(
+    schema="dbo",
+    table="RoleMemberships",
+    columns={
+        "account_id": ReferenceColumnSpec("AccountId", BigInteger),
+        "role_id": ("RoleId", BigInteger),
+    },
+)
+
+ACCOUNTS = Reference(
+    schema="dbo",
+    table="Accounts",
+    columns={"employee_id": ReferenceColumnSpec("EmployeeId", BigInteger)},
+)
+```
+
+Типизированные колонки работают в фильтрах (`EMPLOYEE_GROUPS` / `ReferenceProperty`), JSON-выборке `as_json()`, выборе label и напрямую через `Reference.table_obj` для SQLAlchemy `select` / `join`. Колонка `Id` всегда имеет тип `BigInteger`.
+
 Если у `ReferenceProperty` задан `Reference`, доступны колонки справочника:
 
 ```python

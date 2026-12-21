@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3] - 2026-12-21
+
+### Added
+
+- `ReferenceColumnSpec` for defining typed columns in `Reference` tables.
+- Tuple shorthand `(sql_name, sql_type)` for typed `Reference` columns.
+- `Reference.columns` now supports SQLAlchemy types (such as `Boolean` and `BigInteger`), while plain string columns continue to default to `Text`.
+
 ## [0.1.2] - 2026-12-21
 
 ### Added
