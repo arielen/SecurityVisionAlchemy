@@ -86,6 +86,11 @@ PROPERTY_TABLES: dict[str, PropertyTableSpec] = {
         _link_table("EntityToReferenceRowLinkPropertyLinks", BigInteger()),
         "etrrlp",
     ),
+    "EntityLink": PropertyTableSpec(
+        "EntityLink",
+        _link_table("EntityToEntityLinkPropertyLinks", BigInteger()),
+        "etelpl",
+    ),
     "Int": PropertyTableSpec(
         "Int",
         _link_table("EntityToIntPropertyLinks", Integer()),

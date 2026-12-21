@@ -83,11 +83,12 @@ def test_reference_property_as_json_default_and_subset_columns() -> None:
 
 def test_reference_property_as_json_requires_reference_table() -> None:
     with pytest.raises(QueryError):
-        Attack.parent_attack.as_json()
+        Attack.incident_data_source.as_json()
 
 
 def test_reference_without_table_can_still_be_used_for_raw_filters() -> None:
-    sql, _ = compiled(Attack.select(Attack.id).where(Attack.parent_attack.has_no_value()))
+    sql, _ = compiled(Attack.select(Attack.id).where(Attack.incident_data_source.has_no_value()))
+    assert 'etrrlp."PropertyId" = 893' in sql
     assert 'etrrlp."Value" IS NOT NULL' in sql
     assert "AS ref" not in sql
 

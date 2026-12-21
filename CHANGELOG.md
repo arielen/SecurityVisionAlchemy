@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2] - 2026-12-21
+
+### Added
+
+- `EntityLinkProperty` and `PROPERTY_TABLES["EntityLink"]` for entity-to-entity links via `dbo."EntityToEntityLinkPropertyLinks"`.
+- `Attack.parent_attack` in the example model now uses `EntityLinkProperty`.
+
 ## [0.1.1] - 2026-12-21
 
 ### Added

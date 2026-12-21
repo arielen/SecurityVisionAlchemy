@@ -257,6 +257,12 @@ class TableRowProperty(Property):
     jtype = "TableRow"
 
 
+class EntityLinkProperty(Property):
+    """Property referencing another entity via EntityToEntityLinkPropertyLinks."""
+
+    jtype = "EntityLink"
+
+
 class SystemProperty(Property):
     """Property mapped directly to an Entities/EntityRevisions column.
 

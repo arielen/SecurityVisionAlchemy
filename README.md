@@ -27,6 +27,7 @@ uv sync --all-extras
 from security_vision_alchemy import (
     BoolProperty,
     Entity,
+    EntityLinkProperty,
     Reference,
     ReferenceProperty,
     StringProperty,
@@ -59,7 +60,7 @@ class Attack(Entity):
     branch = ReferenceProperty(1632, reference=ORGANIZATIONS)
     status = ReferenceProperty(1419, reference=STATUS_REFERENCE)
 
-    parent_attack = ReferenceProperty(1646)
+    parent_attack = EntityLinkProperty(1646)
     rule_name = StringProperty(1291)
     initiator_username = StringProperty(1329, many=True)
     sla_violated = BoolProperty(1832)
@@ -70,6 +71,8 @@ class Attack(Entity):
 - `1` -> `e."Id"`
 - `2` -> `e."TypeId"`
 - `4` -> `er."CreateDate"` (`RevisionOfCreationId`)
+
+`EntityLinkProperty` используется для связей сущность -> сущность: значение свойства хранит ID связанной сущности в таблице `dbo."EntityToEntityLinkPropertyLinks"`. Фильтры (`has_no_value()`, `has_value()`, `==`, `in_` и т.д.) и выбор raw ID работают так же, как для остальных свойств.
 
 `many=True` выбирает множество значений через `array_agg`. Для свойства можно указать `decoder` — функцию постобработки непустого значения при выполнении запроса.
 

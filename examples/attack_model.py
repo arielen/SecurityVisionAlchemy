@@ -5,6 +5,7 @@ from datetime import datetime
 from security_vision_alchemy import (
     BoolProperty,
     Entity,
+    EntityLinkProperty,
     Reference,
     ReferenceProperty,
     StringProperty,
@@ -65,7 +66,7 @@ class Attack(Entity):
     spurious = ReferenceProperty(1401, reference=SPURIOUS_REFERENCE)
 
     incident_data_source = ReferenceProperty(893)
-    parent_attack = ReferenceProperty(1646)
+    parent_attack = EntityLinkProperty(1646)
 
     rule_name = StringProperty(1291)
     initiator_username = StringProperty(1329, many=True)

@@ -104,10 +104,42 @@ def test_has_value_and_has_no_value() -> None:
     assert "NOT (EXISTS" not in sql_has
     assert 'etspl."Value" IS NOT NULL' in sql_has
 
-    sql_no, _ = compiled(Attack.select().where(Attack.parent_attack.has_no_value()))
+    sql_no, _ = compiled(Attack.select(Attack.id).where(Attack.parent_attack.has_no_value()))
     assert 'NOT (EXISTS' in sql_no
-    assert 'etrrlp."PropertyId" = 1646' in sql_no
-    assert 'etrrlp."Value" IS NOT NULL' in sql_no
+    assert 'dbo."EntityToEntityLinkPropertyLinks" AS etelpl' in sql_no
+    assert 'etelpl."PropertyId" = 1646' in sql_no
+    assert 'etelpl."Value" IS NOT NULL' in sql_no
+
+
+def test_entity_link_property_filters_use_entity_link_table() -> None:
+    queries = [
+        Attack.select(Attack.id).where(Attack.parent_attack.has_value()),
+        Attack.select(Attack.id).where(Attack.parent_attack == 123),
+        Attack.select(Attack.id).where(Attack.parent_attack.in_([1, 2])),
+    ]
+    for query in queries:
+        sql, _ = compiled(query)
+        assert "EXISTS (" in sql
+        assert 'dbo."EntityToEntityLinkPropertyLinks" AS etelpl' in sql
+        assert 'etelpl."PropertyId" = 1646' in sql
+        assert "etrrlp" not in sql
+
+    sql_eq, params_eq = compiled(Attack.select().where(Attack.parent_attack == 123))
+    assert 'etelpl."Value" = %(Value_1)s' in sql_eq
+    assert params_eq["Value_1"] == 123
+
+    sql_in, params_in = compiled(Attack.select().where(Attack.parent_attack.in_([1, 2])))
+    assert 'etelpl."Value" IN ' in sql_in
+    assert params_in["Value_1"] == [1, 2]
+
+
+def test_entity_link_property_selection_uses_entity_link_table() -> None:
+    sql, _ = compiled(Attack.select(Attack.parent_attack))
+    assert 'AS parent_attack' in sql
+    assert 'dbo."EntityToEntityLinkPropertyLinks" AS etelpl' in sql
+    assert 'SELECT etelpl."Value"' in sql
+    assert 'etelpl."PropertyId" = 1646' in sql
+    assert "etrrlp" not in sql
 
 
 def test_is_null_follows_rule_negative_exists_shape() -> None:
