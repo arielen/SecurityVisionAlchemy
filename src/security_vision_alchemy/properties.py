@@ -21,16 +21,22 @@ class Selected:
     source: Any
     label: str | None = None
 
+    def output_label(self, *, upper_names: bool = False) -> str:
+        if self.label is not None:
+            return self.label
+        label = self.source.default_output_name
+        return label.upper() if upper_names else label
+
     @property
     def final_label(self) -> str:
-        return self.label or self.source.default_output_name
+        return self.output_label()
 
     @property
     def decoder(self):
         return getattr(self.source, "decoder", None)
 
-    def to_clause(self, ctx: Any) -> ColumnElement[Any]:
-        return self.source.value_expression(ctx).label(self.final_label)
+    def to_clause(self, ctx: Any, *, upper_names: bool = False) -> ColumnElement[Any]:
+        return self.source.value_expression(ctx).label(self.output_label(upper_names=upper_names))
 
     def __repr__(self) -> str:
         return f"Selected({self.source!r}, label={self.final_label!r})"
@@ -119,8 +125,6 @@ class Property(_ConditionOperators):
         self,
         id: int,
         *,
-        ru_name: str | None = None,
-        api_name: str | None = None,
         many: bool = False,
         aggregate: str | None = None,
         decoder: Any = None,
@@ -135,8 +139,6 @@ class Property(_ConditionOperators):
             raise ValueError("aggregate='array' requires many=True")
 
         self.id = id
-        self.ru_name = ru_name
-        self.api_name = api_name
         self.many = many
         self.aggregate = aggregate
         self.decoder = decoder

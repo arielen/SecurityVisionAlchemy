@@ -227,6 +227,46 @@ def test_literal_binds_rendering() -> None:
     assert "= 1" in sql
 
 
+def test_upper_names_affects_auto_labels_but_not_explicit_labels() -> None:
+    query = (
+        Attack.select(
+            Attack.id,
+            Attack.title,
+            Attack.branch.as_label(),
+            Attack.status.phase.label("status_phase"),
+        )
+        .upper_names()
+    )
+    sql, _ = compiled(query)
+    assert 'AS "ID"' in sql
+    assert 'AS "TITLE"' in sql
+    assert 'AS "BRANCH_LABEL"' in sql
+    assert 'AS status_phase' in sql
+    assert 'AS "status_phase"' not in sql
+
+
+def test_upper_names_checks_duplicate_labels_and_updates_decoders() -> None:
+    class LabeledEntity(Entity):
+        __type_id__ = 64
+
+        title = StringProperty(3, decoder=str.upper)
+        rule_name = StringProperty(1291)
+
+    query = LabeledEntity.select(LabeledEntity.title).upper_names()
+    assert query.decoders == {"TITLE": str.upper}
+
+    duplicate = LabeledEntity.select(LabeledEntity.title, LabeledEntity.rule_name.label("TITLE")).upper_names()
+    with pytest.raises(QueryError):
+        _ = duplicate.statement
+
+
+def test_preserve_names_restores_default_labels() -> None:
+    query = Attack.select(Attack.id).upper_names().preserve_names()
+    sql, _ = compiled(query)
+    assert 'AS id' in sql
+    assert 'AS "ID"' not in sql
+
+
 def test_bool_null_value() -> None:
     class FlagEntity(Entity):
         __type_id__ = 7

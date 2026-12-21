@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `Query.upper_names()` for uppercase auto-generated SQL aliases and result keys.
+- `SecurityVisionDB(..., key_case="upper")` for uppercase result dictionary keys.
+- Explicit `.label(...)` aliases are preserved as-is in uppercase mode.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

@@ -6,7 +6,7 @@ from .conditions import (
     PropertyCondition,
     ReferenceColumnCondition,
 )
-from .database import SecurityVisionDB
+from .database import KeyCase, SecurityVisionDB
 from .entity import Entity, EntityMeta
 from .exceptions import CompilationError, ConfigurationError, QueryError, SecurityVisionAlchemyError
 from .properties import (
@@ -54,6 +54,7 @@ __all__ = [
     "FileProperty",
     "IntProperty",
     "IPAddressProperty",
+    "KeyCase",
     "LogicalCondition",
     "LongProperty",
     "METADATA",

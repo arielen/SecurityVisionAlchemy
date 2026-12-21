@@ -172,6 +172,34 @@ query = (
 count_statement = query.count_statement()
 ```
 
+### Имена колонок в верхнем регистре
+
+Автоматически сгенерированные имена колонок можно вернуть в верхнем регистре:
+
+```python
+query = Attack.select(
+    Attack.id,
+    Attack.title,
+    Attack.priority.as_json("priority"),
+    Attack.status.phase.label("custom_name"),
+).upper_names()
+```
+
+В результате:
+
+- `id`, `title`, `priority_json` станут `ID`, `TITLE`, `PRIORITY_JSON`;
+- явный алиас `.label("custom_name")` останется `custom_name`;
+- SQL-алиасы также будут в верхнем регистре для автоматических имён.
+
+Также можно включить верхний регистр ключей на уровне выполнения:
+
+```python
+async with SecurityVisionDB.from_dsn(dsn, key_case="upper") as db:
+    rows = await db.fetch_all(query)
+```
+
+При этом `decoder`-функции применяются до преобразования ключей.
+
 ### Отладка SQL
 
 ```python

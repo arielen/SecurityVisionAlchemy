@@ -88,6 +88,35 @@ async def test_fetch_one_returns_none_for_empty_result() -> None:
 
 
 @pytest.mark.asyncio
+async def test_db_key_case_upper_applies_decoders_before_uppercasing() -> None:
+    class MixedEntity(Entity):
+        __type_id__ = 64
+
+        title = StringProperty(3, decoder=str.upper)
+        other = StringProperty(1291)
+
+    engine = FakeEngine(FakeResult(rows=[{"title": "abc", "other": "x"}]))
+    db = SecurityVisionDB(engine=engine, key_case="upper")
+    rows = await db.fetch_all(MixedEntity.select(MixedEntity.title, MixedEntity.other))
+    assert rows == [{"TITLE": "ABC", "OTHER": "x"}]
+
+
+@pytest.mark.asyncio
+async def test_db_key_case_upper_for_fetch_one() -> None:
+    engine = FakeEngine(FakeResult(rows=[{"id": 42}]))
+    db = SecurityVisionDB(engine=engine, key_case="upper")
+    assert await db.fetch_one(Attack.select(Attack.id)) == {"ID": 42}
+
+
+@pytest.mark.asyncio
+async def test_db_key_case_upper_detects_duplicates() -> None:
+    engine = FakeEngine(FakeResult(rows=[{"id": 1, "ID": 2}]))
+    db = SecurityVisionDB(engine=engine, key_case="upper")
+    with pytest.raises(QueryError):
+        await db.fetch_all(Attack.select(Attack.id))
+
+
+@pytest.mark.asyncio
 async def test_fetch_scalar_and_count() -> None:
     scalar_engine = FakeEngine(FakeResult(scalar="abc"))
     scalar_db = SecurityVisionDB(engine=scalar_engine)
@@ -111,6 +140,8 @@ def test_configuration_requires_exactly_one_source() -> None:
         SecurityVisionDB()
     with pytest.raises(ConfigurationError):
         SecurityVisionDB(engine=object(), dsn="postgresql+asyncpg://u:p@localhost/db")
+    with pytest.raises(ConfigurationError):
+        SecurityVisionDB(engine=object(), key_case="lower")  # type: ignore[arg-type]
 
 
 def test_query_shapes_errors() -> None:

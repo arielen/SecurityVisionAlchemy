@@ -35,6 +35,7 @@ class Query:
         order_terms: tuple[OrderTerm, ...] = (),
         limit: int | None = None,
         offset: int | None = None,
+        upper_names: bool = False,
     ) -> None:
         self.entity_cls = entity_cls
         if selections:
@@ -48,6 +49,7 @@ class Query:
         self.order_terms = tuple(order_terms)
         self._limit = limit
         self._offset = offset
+        self._upper_names = upper_names
 
     @staticmethod
     def _normalize_selection(item: Any) -> Selected:
@@ -95,16 +97,22 @@ class Query:
         return clauses
 
     def _selection_clauses(self, ctx: QueryContext) -> list[Any]:
-        return [selection.to_clause(ctx) for selection in self.selections]
+        return [
+            selection.to_clause(ctx, upper_names=self._upper_names)
+            for selection in self.selections
+        ]
+
+    def _output_labels(self) -> list[str]:
+        return [selection.output_label(upper_names=self._upper_names) for selection in self.selections]
 
     @property
     def decoders(self) -> dict[str, Any]:
-        labels = [selection.final_label for selection in self.selections]
+        labels = self._output_labels()
         if len(labels) != len(set(labels)):
             duplicates = sorted({label for label in labels if labels.count(label) > 1})
             raise QueryError(f"Duplicate selection labels: {', '.join(duplicates)}")
         return {
-            selection.final_label: selection.decoder
+            selection.output_label(upper_names=self._upper_names): selection.decoder
             for selection in self.selections
             if selection.decoder is not None
         }
@@ -133,6 +141,19 @@ class Query:
             .select_from(self._base_from(ctx))
             .where(*self._base_conditions(ctx), *self._condition_clauses(ctx))
         )
+
+    def upper_names(self) -> Query:
+        """Return a query with uppercase auto-generated output labels.
+
+        Explicit labels passed via ``.label(...)`` are left unchanged.
+        """
+
+        return self._replace(_upper_names=True)
+
+    def preserve_names(self) -> Query:
+        """Return a query with the default auto-generated output labels."""
+
+        return self._replace(_upper_names=False)
 
     def where(self, *conditions: Condition) -> Query:
         return self._replace(conditions=(*self.conditions, *conditions))
