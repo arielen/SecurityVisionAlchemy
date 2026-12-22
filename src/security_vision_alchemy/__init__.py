@@ -1,5 +1,6 @@
 from .conditions import (
     Condition,
+    ExpressionCondition,
     LogicalCondition,
     NotCondition,
     Operation,
@@ -9,6 +10,17 @@ from .conditions import (
 from .database import KeyCase, SecurityVisionDB
 from .entity import Entity, EntityMeta
 from .exceptions import CompilationError, ConfigurationError, QueryError, SecurityVisionAlchemyError
+from .expressions import (
+    AggregateExpression,
+    FunctionExpression,
+    SqlExpr,
+    avg,
+    count,
+    func_expr,
+    max,
+    min,
+    sum,
+)
 from .properties import (
     BoolProperty,
     DateTimeOffsetProperty,
@@ -36,10 +48,11 @@ from .query import CompiledSQL, Query, QueryContext
 from .references import Reference, ReferenceColumnSpec
 from .tables import ENTITIES, ENTITY_REVISIONS, METADATA, PROPERTY_TABLES, PropertyTableSpec
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 __all__ = [
     "__version__",
+    "AggregateExpression",
     "BoolProperty",
     "CompilationError",
     "CompiledSQL",
@@ -53,7 +66,9 @@ __all__ = [
     "Entity",
     "EntityLinkProperty",
     "EntityMeta",
+    "ExpressionCondition",
     "FileProperty",
+    "FunctionExpression",
     "IntProperty",
     "IPAddressProperty",
     "KeyCase",
@@ -81,8 +96,15 @@ __all__ = [
     "SecurityVisionAlchemyError",
     "SecurityVisionDB",
     "Selected",
+    "SqlExpr",
     "StringProperty",
     "SystemProperty",
     "TableRowProperty",
     "TimeSpanProperty",
+    "avg",
+    "count",
+    "func_expr",
+    "max",
+    "min",
+    "sum",
 ]

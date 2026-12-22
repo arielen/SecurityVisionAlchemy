@@ -20,6 +20,7 @@ class Selected:
 
     source: Any
     label: str | None = None
+    decoder_override: Any = None
 
     def output_label(self, *, upper_names: bool = False) -> str:
         if self.label is not None:
@@ -33,10 +34,18 @@ class Selected:
 
     @property
     def decoder(self):
+        if self.decoder_override is not None:
+            return self.decoder_override
         return getattr(self.source, "decoder", None)
 
     def to_clause(self, ctx: Any, *, upper_names: bool = False) -> ColumnElement[Any]:
         return self.source.value_expression(ctx).label(self.output_label(upper_names=upper_names))
+
+    def asc(self) -> OrderTerm:
+        return OrderTerm(self.source, descending=False)
+
+    def desc(self) -> OrderTerm:
+        return OrderTerm(self.source, descending=True)
 
     def __repr__(self) -> str:
         return f"Selected({self.source!r}, label={self.final_label!r})"
@@ -60,8 +69,8 @@ class _ConditionOperators:
     def _condition(self, operation: Operation, value: Any = None):
         raise NotImplementedError
 
-    def label(self, name: str) -> Selected:
-        return Selected(self, name)
+    def label(self, name: str, *, decoder: Any = None) -> Selected:
+        return Selected(self, name, decoder_override=decoder)
 
     def asc(self) -> OrderTerm:
         return OrderTerm(self, descending=False)
@@ -320,8 +329,8 @@ class ReferenceLabel:
     def decoder(self):
         return None
 
-    def label(self, name: str) -> Selected:
-        return Selected(self, name)
+    def label(self, name: str, *, decoder: Any = None) -> Selected:
+        return Selected(self, name, decoder_override=decoder)
 
     def value_expression(self, ctx: Any) -> ColumnElement[Any]:
         reference = self.property.reference
@@ -347,8 +356,8 @@ class ReferenceJson:
     def decoder(self):
         return None
 
-    def label(self, name: str) -> Selected:
-        return Selected(self, name)
+    def label(self, name: str, *, decoder: Any = None) -> Selected:
+        return Selected(self, name, decoder_override=decoder)
 
     def value_expression(self, ctx: Any) -> ColumnElement[Any]:
         prop = self.property

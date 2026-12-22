@@ -196,6 +196,72 @@ query = Attack.select(
 )
 ```
 
+### GROUP BY, агрегаты и SQL-функции
+
+Для отчётов доступны агрегаты `count()`, `sum()`, `min()`, `max()`, `avg()`, а также `func_expr()` для произвольных SQL-функций:
+
+```python
+from security_vision_alchemy import avg, count, func_expr, max, min, sum
+
+day = func_expr(
+    "date",
+    func_expr("timezone", "Europe/Moscow", Attack.registration_time),
+    label="day",
+)
+
+query = (
+    Attack.select(
+        day,
+        count().label("count"),
+        count().filter(Attack.parent_attack.has_value()).label("child_count"),
+        count()
+        .filter(~Attack.parent_attack.has_value() & (Attack.spurious == 2))
+        .label("spurious_count"),
+        min(Attack.registration_time).label("min_time"),
+        max(Attack.registration_time).label("max_time"),
+    )
+    .where(Attack.rule_name.has_value())
+    .group_by(day)
+    .having(count() > 0)
+    .order_by(day)
+)
+
+rows = await db.fetch_all(query)
+```
+
+Группировка по обычным свойствам и справочникам:
+
+```python
+query = (
+    Attack.select(
+        Attack.branch,
+        Attack.rule_name,
+        count().label("count"),
+    )
+    .where(Attack.parent_attack.has_no_value())
+    .group_by(Attack.branch, Attack.rule_name)
+    .order_by("count")
+)
+```
+
+- `count(Attack.id, distinct=True)` — `COUNT(DISTINCT ...)`.
+- `sum(Attack.metric).filter(...)`, `avg(...)`, `min(...)`, `max(...)` поддерживают `filter=` и `.filter(...)`, что генерирует `FILTER (WHERE ...)`.
+- У агрегатов и `func_expr()` можно задать `label=...` и `decoder=...` (или использовать `.label("name", decoder=...)`).
+- `group_by()` принимает свойства, `ReferenceColumn`, `ReferenceLabel`, выражения `func_expr`/`SqlExpr` и строковые имена свойств или алиасов выбранных колонок.
+- `having()` задаёт условия на агрегаты и SQL-выражения: `count() > 1`, `sum(Attack.id) >= 100`, `count().filter(...) > 0`, `in_`, `not_in`, `is_null`, `is_not_null`; условия можно объединять через `&`, `|`, `~`:
+
+```python
+query = (
+    Attack.select(Attack.rule_name, count().label("count"))
+    .group_by(Attack.rule_name)
+    .having((count() > 1) & (count(Attack.id, distinct=True) >= 2))
+    .order_by("count")
+)
+```
+
+- `order_by("alias")` может ссылаться на label выбранной колонки или агрегата.
+- При наличии `group_by` или `having` метод `count_statement()` считает количество сгруппированных строк через подзапрос.
+
 ### Сортировка, лимиты, count
 
 ```python

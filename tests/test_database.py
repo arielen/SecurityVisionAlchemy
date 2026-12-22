@@ -3,7 +3,16 @@ from __future__ import annotations
 import pytest
 
 from examples.attack_model import Attack
-from security_vision_alchemy import ConfigurationError, Entity, Query, QueryError, SecurityVisionDB, StringProperty
+from security_vision_alchemy import (
+    ConfigurationError,
+    Entity,
+    Query,
+    QueryError,
+    SecurityVisionDB,
+    StringProperty,
+    count,
+    func_expr,
+)
 
 
 class FakeMappings:
@@ -106,6 +115,20 @@ async def test_db_key_case_upper_for_fetch_one() -> None:
     engine = FakeEngine(FakeResult(rows=[{"id": 42}]))
     db = SecurityVisionDB(engine=engine, key_case="upper")
     assert await db.fetch_one(Attack.select(Attack.id)) == {"ID": 42}
+
+
+@pytest.mark.asyncio
+async def test_db_key_case_upper_applies_aggregate_decoders() -> None:
+    day_decoder = lambda value: f"day:{value}"  # noqa: E731
+    count_decoder = lambda value: int(value) * 2  # noqa: E731
+    engine = FakeEngine(FakeResult(rows=[{"day": "2026-01-01", "rows": 3}]))
+    db = SecurityVisionDB(engine=engine, key_case="upper")
+    query = Attack.select(
+        func_expr("date", Attack.registration_time, decoder=day_decoder).label("day"),
+        count().label("rows", decoder=count_decoder),
+    ).group_by("day")
+    rows = await db.fetch_all(query)
+    assert rows == [{"DAY": "day:2026-01-01", "ROWS": 6}]
 
 
 @pytest.mark.asyncio

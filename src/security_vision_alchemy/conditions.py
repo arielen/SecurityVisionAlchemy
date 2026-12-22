@@ -202,6 +202,26 @@ class PropertyCondition(Condition):
         return f"PropertyCondition({self.property!r}, {self.operation.value!r}, {self.value!r})"
 
 
+class ExpressionCondition(Condition):
+    def __init__(self, expression: Any, operation: Operation, value: Any = None) -> None:
+        self.expression = expression
+        self.operation = operation
+        self.value = value
+
+    def to_clause(self, ctx: Any) -> ColumnElement[bool]:
+        expression = self.expression
+        if not hasattr(expression, "value_expression"):
+            raise QueryError(f"Unsupported expression condition target: {expression!r}")
+        column = expression.value_expression(ctx)
+        return _comparison(column, expression, self.operation, self.value)
+
+    def __repr__(self) -> str:
+        return (
+            f"ExpressionCondition({self.expression!r}, "
+            f"{self.operation.value!r}, {self.value!r})"
+        )
+
+
 class ReferenceColumnCondition(Condition):
     def __init__(self, prop: Any, column_key: str, operation: Operation, value: Any = None) -> None:
         self.property = prop

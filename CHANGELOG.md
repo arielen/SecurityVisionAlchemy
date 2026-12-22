@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.4] - 2026-12-22
+
+### Added
+
+- `Query.group_by()` for grouping by properties, reference columns/labels, expressions and selected aliases.
+- SQL expression layer: `func_expr()`, `FunctionExpression` / `SqlExpr` with `label`, `decoder`, `order_by` support.
+- Aggregate expressions: `count()`, `sum()`, `min()`, `max()`, `avg()` with `distinct=True` and `FILTER (WHERE ...)` via `.filter(...)`.
+- `order_by()` now resolves selected aliases in addition to entity properties.
+- `Query.having()` and `ExpressionCondition` for aggregate/expression conditions via the SQL `HAVING` clause.
+- `count_statement()` counts grouped rows via a subquery when `group_by` or `having` is used.
+
 ## [0.1.3] - 2026-12-21
 
 ### Added
